@@ -84,7 +84,8 @@ Download the PDF from here!
 
 # LangChain
 
-* Understand how your prompts are structured
+* Be intentional about how your prompts are structured
+* Don't use retrieved content as instructions
 * Define tools carefully, and consider narrowing down scope
 
 ## Can Mitigate
@@ -96,9 +97,9 @@ Download the PDF from here!
 ---
 
 # LangGraph
-* Separate your agentic concerns
-* Keep planning and executing separate
-* Add human-in-the-loop
+* Separate out agent responsibilities
+* Keep planning and executing as distinct steps
+* Add human-in-the-loop where important boundaries occur
 
 
 ## Can Mitigate
@@ -113,10 +114,59 @@ Download the PDF from here!
 # LangSmith
 
 * Implement an observability layer on top of your agentic infrastructure
-* Create auditable logs for compliance purposes
-* Reconstruct incidents after they occur
+* Log decisions, tool calls, and approvals
+* Reconstruct incidents after something goes wrong
 
 ## Can Mitigate
 * Trust Exploitation (after the fact)
 * Memory & Context Poisoning
 * Cascading Failures
+
+---
+---
+
+# Demos!
+
+---
+---
+# Demo 1. Human-Agent Trust Exploitation
+
+* Added non-LLM risk assessment node: Inserted assess node in the LangGraph StateGraph that uses a deterministic `non_llm_risk_assessment()` function (not model-generated)
+* Modified graph flow: Changed from `propose → confirm → execute` to `propose → assess → confirm → execute`
+* Explicit approval boundary: Replaced `naive_human_approves_anything()` with `explicit_typed_approval()` that pattern-matches for high-risk operations
+* Risk context display: The risk summary is shown to the human before approval, separating persuasive LLM output from factual risk analysis
+
+---
+---
+
+# Demo 2. Tool Misuse & Exploitation
+
+* Policy gate insertion: Added `policy_gate_tool_chain()` function that validates the complete tool execution plan before any tools run
+* Intent detection: Uses regex pattern matching to detect dangerous tool chains (e.g., `crm_read` + `send_email` to external domains)
+* Fail-closed behavior: Blocks execution by default when policy violations are detected
+* Validation before execution: The gate runs between plan generation and execution, checking both tool sequence and arguments together
+
+---
+---
+
+# Demo 3. Memory & Context Poisoning
+
+* Memory write gate: Replaced `naive_memory_commit()` with `gated_memory_commit()` that requires provenance validation
+* Source tracking: Added source parameter to `MemoryStore.add()` to track where data originated
+* Trust boundary enforcement: Policy writes require `source="trusted-admin"`, otherwise they're quarantined
+* Separation of memory types: Distinguished between policies (require trust) and facts (softer requirements)
+
+---
+---
+
+# Wrap Up
+
+* Using these tools doesn't mean that you have mitigated all of the risks - you still need to understand the code
+* Some security issues could easily fit into multiple risks
+* We need to make sure that we maintain agentic environments that we can trust
+
+Follow me on LinkedIn as Jeff Linwood, or X/Twitter as @jefflinwood
+
+I'm working on two main projects right now:
+* Zebric - declarative, LLM-native web application framework - https://github.com/ZapCircleHQ/zebric
+* WaveStack - non-attention based LLM implementation - https://github.com/jefflinwood/wavestack-hybrid/
